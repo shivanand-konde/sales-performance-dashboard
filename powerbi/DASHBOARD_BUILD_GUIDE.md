@@ -10,10 +10,10 @@
 7. Add the remaining measures from SalesMeasures.dax. Format GBP measures as currency.
 
 ## Page 1 — Executive Overview
-- KPI cards: Total Sales GBP, Total Orders, Total Units Sold, Identified Customers, Average Order Value GBP.
+- KPI cards: Total Transaction Revenue, Merchandise Sales, Ancillary/Adjustment Sales, Total Orders, Total Units Sold, Identified Customers, Merchandise Average Order Value.
 - Line chart: Calendar[Year Month] by Total Sales GBP.
 - Bar chart: country by Total Sales GBP (Top N = 10).
-- Bar chart: description by Total Sales GBP (Top N = 10).
+- Bar chart: description by Total Sales GBP (Top N = 10); visual filter `line_category = Merchandise`.
 - Slicers: Calendar[Year], country, description.
 
 ## Page 2 — Product and Geography
@@ -32,5 +32,7 @@
 - Revenue = quantity * unit_price in GBP.
 - Sales fact table excludes invoice numbers starting with C, non-positive quantities, and non-positive prices. Cancellation/return lines are kept separately and are not subtracted from gross sales in this first dashboard version.
 - Identified Customers excludes missing CustomerID; sales/order totals keep those transactions.
+- Merchandise / ancillary classification is a documented heuristic for a small list of known fee, postage and adjustment codes; all positive transaction lines remain included in total transaction revenue.
+- Product visuals should be filtered to `line_category = Merchandise`.
 - Do not call revenue profit: the dataset has no cost or expense field.
 - This repository contains DAX and instructions; the Power BI .pbix must be built and verified in Power BI Desktop.
