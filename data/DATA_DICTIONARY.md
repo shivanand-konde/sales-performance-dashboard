@@ -18,6 +18,7 @@ The original UCI Online Retail workbook contains these source fields:
 | Field | Definition |
 |---|---|
 | revenue | `quantity * unit_price` for included positive sales lines |
+| line_category | `Merchandise` or `Ancillary/adjustment`, based on documented fee and adjustment stock codes/descriptions |
 | year | Calendar year from InvoiceDate |
 | month_number / month_name | Month number and abbreviated month name |
 | year_month | Calendar month in `YYYY-MM` format |
