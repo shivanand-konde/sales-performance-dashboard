@@ -1,0 +1,23 @@
+{
+  "source_rows": 541909,
+  "exact_duplicate_rows_removed": 5268,
+  "rows_missing_invoice_or_date_removed": 0,
+  "cancellation_or_return_rows_separated": 10587,
+  "other_nonpositive_or_invalid_sales_rows_excluded": 1176,
+  "clean_sales_rows": 524878,
+  "sales_rows_missing_customer_id": 132186,
+  "sales_rows_with_unknown_description": 0,
+  "currency": "GBP",
+  "sales_rule": "Invoice number does not start with C; quantity > 0; unit price > 0; invoice and date are present.",
+  "merchandise_sales_rows": 522480,
+  "ancillary_adjustment_sales_rows": 2398,
+  "merchandise_sales_gbp": 10246663.18,
+  "ancillary_adjustment_sales_gbp": 395447.62,
+  "cancellation_return_line_amount_gbp": -893979.73,
+  "sales_rows_missing_customer_id_pct": 25.18,
+  "distinct_identified_customers": 4338,
+  "total_positive_transaction_revenue_gbp": 10642110.8,
+  "total_positive_transaction_orders": 19960,
+  "total_units_sold": 5572420,
+  "ancillary_rule": "Known postage, fee, manual-entry and adjustment codes/descriptions are classified separately; they remain included in total positive transaction revenue but are excluded from physical merchandise product rankings."
+}
