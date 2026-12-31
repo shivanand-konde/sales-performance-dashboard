@@ -1,0 +1,8 @@
+{
+  "cancellation_return_lines": 10587,
+  "lines_with_invoice_number_starting_C": 9251,
+  "negative_quantity_lines_without_C_prefix": 1336,
+  "distinct_C_prefixed_invoices": 3836,
+  "cancellation_return_line_amount_gbp": -893979.73,
+  "note": "Cancellation/return line amounts are reported separately and are not netted from positive sales KPIs."
+}
