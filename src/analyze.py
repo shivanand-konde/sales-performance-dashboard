@@ -23,14 +23,16 @@ def create_analysis(sales_file: Path | None = None) -> dict:
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
     total_revenue = float(df["revenue"].sum())
     total_orders = int(df["invoice_no"].nunique())
-    kpis = {"total_sales_gbp":round(total_revenue,2),"total_orders":total_orders,"total_units_sold":int(df["quantity"].sum()),"unique_identified_customers":int(df["customer_id"].dropna().nunique()),"average_order_value_gbp":round(total_revenue/total_orders,2) if total_orders else 0,"average_revenue_per_line_gbp":round(float(df["revenue"].mean()),2),"first_invoice_date":str(df["invoice_date"].min().date()),"last_invoice_date":str(df["invoice_date"].max().date()),"currency":"GBP","customer_count_note":"Distinct non-null CustomerID values only; rows without CustomerID remain in sales totals."}
+    merchandise = df.loc[df["line_category"].eq("Merchandise")].copy()
+    ancillary = df.loc[df["line_category"].eq("Ancillary/adjustment")].copy()
+    kpis = {"total_sales_gbp":round(total_revenue,2),"total_orders":total_orders,"total_units_sold":int(df["quantity"].sum()),"unique_identified_customers":int(df["customer_id"].dropna().nunique()),"average_order_value_gbp":round(total_revenue/total_orders,2) if total_orders else 0,"average_revenue_per_line_gbp":round(float(df["revenue"].mean()),2),"merchandise_sales_gbp":round(float(merchandise["revenue"].sum()),2),"ancillary_adjustment_sales_gbp":round(float(ancillary["revenue"].sum()),2),"first_invoice_date":str(df["invoice_date"].min().date()),"last_invoice_date":str(df["invoice_date"].max().date()),"currency":"GBP","customer_count_note":"Distinct non-null CustomerID values only; rows without CustomerID remain in sales totals."}
     (REPORTS_DIR / "kpi_summary.json").write_text(json.dumps(kpis,indent=2),encoding="utf-8")
     df["year_month"] = df["invoice_date"].dt.strftime("%Y-%m")
     monthly = df.groupby("year_month",as_index=False).agg(revenue_gbp=("revenue","sum"),orders=("invoice_no","nunique"),units_sold=("quantity","sum")).sort_values("year_month")
     monthly.to_csv(REPORTS_DIR / "monthly_sales.csv",index=False)
     country = df.groupby("country",as_index=False).agg(revenue_gbp=("revenue","sum"),orders=("invoice_no","nunique"),units_sold=("quantity","sum")).sort_values("revenue_gbp",ascending=False)
     country.to_csv(REPORTS_DIR / "country_sales.csv",index=False)
-    products = df.groupby(["stock_code","description"],as_index=False).agg(revenue_gbp=("revenue","sum"),units_sold=("quantity","sum"),orders=("invoice_no","nunique")).sort_values("revenue_gbp",ascending=False)
+    products = merchandise.groupby(["stock_code","description"],as_index=False).agg(revenue_gbp=("revenue","sum"),units_sold=("quantity","sum"),orders=("invoice_no","nunique")).sort_values("revenue_gbp",ascending=False)
     products.to_csv(REPORTS_DIR / "product_sales.csv",index=False)
     products.head(10).to_csv(REPORTS_DIR / "top_10_products.csv",index=False)
     weekday_order = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"]
@@ -48,7 +50,7 @@ def create_analysis(sales_file: Path | None = None) -> dict:
     plt.tight_layout(); plt.savefig(FIGURES_DIR/"top_10_countries.png",dpi=160); plt.close()
     top_products = products.head(10).sort_values("revenue_gbp")
     plt.figure(figsize=(11,6)); plt.barh(top_products["description"].astype(str).str.slice(0,38),top_products["revenue_gbp"])
-    plt.title("Top 10 Products by Sales Revenue"); plt.xlabel("Revenue (GBP)"); plt.ylabel("Product")
+    plt.title("Top 10 Merchandise Products by Revenue"); plt.xlabel("Revenue (GBP)"); plt.ylabel("Product")
     plt.tight_layout(); plt.savefig(FIGURES_DIR/"top_10_products.png",dpi=160); plt.close()
     plt.figure(figsize=(10,5)); plt.bar(weekday["day_name"].astype(str),weekday["revenue_gbp"])
     plt.title("Sales Revenue by Day of Week"); plt.xlabel("Day of week"); plt.ylabel("Revenue (GBP)")
