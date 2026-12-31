@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS sales_transactions (
     customer_id VARCHAR(20),
     country VARCHAR(100),
     revenue NUMERIC(14,4) NOT NULL CHECK (revenue > 0),
+    line_category VARCHAR(40) NOT NULL,
     year SMALLINT,
     month_number SMALLINT,
     month_name VARCHAR(10),
