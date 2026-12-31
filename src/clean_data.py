@@ -10,7 +10,9 @@ RAW_FILE = PROJECT_ROOT / "data" / "raw" / "Online Retail.xlsx"
 PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
 COLUMN_MAP = {"InvoiceNo":"invoice_no","StockCode":"stock_code","Description":"description","Quantity":"quantity","InvoiceDate":"invoice_date","UnitPrice":"unit_price","CustomerID":"customer_id","Country":"country"}
 REQUIRED_COLUMNS = list(COLUMN_MAP)
-OUTPUT_COLUMNS = ["invoice_no","stock_code","description","quantity","invoice_date","unit_price","customer_id","country","revenue","year","month_number","month_name","year_month","day_name","hour"]
+NON_MERCHANDISE_CODES = {"DOT","POST","M","AMAZONFEE","B","BANK CHARGES","C2","D","CRUK"}
+NON_MERCHANDISE_DESCRIPTIONS = {"DOTCOM POSTAGE","POSTAGE","MANUAL","AMAZON FEE","ADJUST BAD DEBT","BANK CHARGES","CARRIAGE","NEXT DAY CARRIAGE","PACKING CHARGE","DISCOUNT"}
+OUTPUT_COLUMNS = ["invoice_no","stock_code","description","quantity","invoice_date","unit_price","customer_id","country","revenue","line_category","year","month_number","month_name","year_month","day_name","hour"]
 
 def prepare_data(raw_df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, Any]]:
     """Return clean sales, cancellation/return rows, and data-quality summary."""
@@ -42,6 +44,11 @@ def prepare_data(raw_df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, dict
     sales["stock_code"] = sales["stock_code"].fillna("Unknown")
     sales["country"] = sales["country"].fillna("Unknown")
     sales["revenue"] = (sales["quantity"] * sales["unit_price"]).round(2)
+    # Known fees/adjustments remain in transaction revenue but are separated from merchandise rankings.
+    code_upper = sales["stock_code"].str.upper()
+    desc_upper = sales["description"].str.upper()
+    ancillary = code_upper.isin(NON_MERCHANDISE_CODES) | desc_upper.isin(NON_MERCHANDISE_DESCRIPTIONS)
+    sales["line_category"] = ancillary.map({True: "Ancillary/adjustment", False: "Merchandise"})
     sales["year"] = sales["invoice_date"].dt.year.astype("int64")
     sales["month_number"] = sales["invoice_date"].dt.month.astype("int64")
     sales["month_name"] = sales["invoice_date"].dt.strftime("%b")
@@ -53,7 +60,7 @@ def prepare_data(raw_df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, dict
     cancellations["stock_code"] = cancellations["stock_code"].fillna("Unknown")
     cancellations["country"] = cancellations["country"].fillna("Unknown")
     cancellations = cancellations[["invoice_no","stock_code","description","quantity","invoice_date","unit_price","customer_id","country","transaction_type","line_amount"]].sort_values(["invoice_date","invoice_no","stock_code"]).reset_index(drop=True)
-    quality = {"source_rows":initial_rows,"exact_duplicate_rows_removed":duplicate_rows,"rows_missing_invoice_or_date_removed":invalid_key_rows,"cancellation_or_return_rows_separated":int(len(cancellations)),"other_nonpositive_or_invalid_sales_rows_excluded":excluded_non_sales,"clean_sales_rows":int(len(sales)),"sales_rows_missing_customer_id":int(sales["customer_id"].isna().sum()),"sales_rows_with_unknown_description":int(sales["description"].eq("Unknown product").sum()),"currency":"GBP","sales_rule":"Invoice number does not start with C; quantity > 0; unit price > 0; invoice and date are present."}
+    quality = {"source_rows":initial_rows,"exact_duplicate_rows_removed":duplicate_rows,"rows_missing_invoice_or_date_removed":invalid_key_rows,"cancellation_or_return_rows_separated":int(len(cancellations)),"other_nonpositive_or_invalid_sales_rows_excluded":excluded_non_sales,"clean_sales_rows":int(len(sales)),"sales_rows_missing_customer_id":int(sales["customer_id"].isna().sum()),"sales_rows_with_unknown_description":int(sales["description"].eq("Unknown product").sum()),"merchandise_sales_rows":int(sales["line_category"].eq("Merchandise").sum()),"ancillary_adjustment_sales_rows":int(sales["line_category"].eq("Ancillary/adjustment").sum()),"ancillary_adjustment_sales_gbp":round(float(sales.loc[sales["line_category"].eq("Ancillary/adjustment"),"revenue"].sum()),2),"currency":"GBP","sales_rule":"Invoice number does not start with C; quantity > 0; unit price > 0; invoice and date are present."}
     return sales, cancellations, quality
 
 def clean_workbook(input_path: Path = RAW_FILE) -> dict[str, Any]:
