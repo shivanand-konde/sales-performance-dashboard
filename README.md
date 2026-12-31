@@ -30,7 +30,9 @@ sales-performance-dashboard/
 ├── sql/                  # PostgreSQL schema and analysis queries
 ├── src/                  # Download, cleaning and analysis pipeline
 ├── tests/                # Data-cleaning tests
+├── .github/workflows/    # Automated tests and analysis build
 ├── .gitignore
+├── pytest.ini
 └── requirements.txt
 ```
 
