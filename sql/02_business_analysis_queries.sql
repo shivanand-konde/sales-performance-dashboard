@@ -1,11 +1,13 @@
 -- Run after importing the cleaned sales_transactions.csv into public.sales_transactions.
 -- All revenue is in GBP; table contains completed positive sales lines only.
 -- 1. Executive KPIs
-SELECT ROUND(SUM(revenue),2) AS total_sales_gbp,
+SELECT ROUND(SUM(revenue),2) AS total_transaction_revenue_gbp,
+       ROUND(SUM(revenue) FILTER (WHERE line_category='Merchandise'),2) AS merchandise_revenue_gbp,
+       ROUND(SUM(revenue) FILTER (WHERE line_category='Ancillary/adjustment'),2) AS ancillary_adjustment_revenue_gbp,
        COUNT(DISTINCT invoice_no) AS total_orders,
        SUM(quantity) AS total_units_sold,
        COUNT(DISTINCT customer_id) AS identified_customers,
-       ROUND(SUM(revenue)/NULLIF(COUNT(DISTINCT invoice_no),0),2) AS average_order_value_gbp
+       ROUND(SUM(revenue) FILTER (WHERE line_category='Merchandise') / NULLIF(COUNT(DISTINCT invoice_no) FILTER (WHERE line_category='Merchandise'),0),2) AS merchandise_average_order_value_gbp
 FROM sales_transactions;
 
 -- 2. Monthly sales trend
@@ -22,7 +24,7 @@ FROM sales_transactions GROUP BY country ORDER BY revenue_gbp DESC LIMIT 10;
 -- 4. Top 10 products
 SELECT stock_code, description, ROUND(SUM(revenue),2) AS revenue_gbp,
        SUM(quantity) AS units_sold, COUNT(DISTINCT invoice_no) AS orders
-FROM sales_transactions GROUP BY stock_code,description ORDER BY revenue_gbp DESC LIMIT 10;
+FROM sales_transactions WHERE line_category='Merchandise' GROUP BY stock_code,description ORDER BY revenue_gbp DESC LIMIT 10;
 
 -- 5. Sales by weekday
 SELECT day_name, ROUND(SUM(revenue),2) AS revenue_gbp,
