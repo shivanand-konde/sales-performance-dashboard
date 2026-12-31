@@ -1,0 +1,30 @@
+-- Import data/processed/sales_transactions.csv and name the table Sales.
+-- Create this calculated column before creating the Calendar relationship:
+Sales Date = DATE(YEAR(Sales[invoice_date]),MONTH(Sales[invoice_date]),DAY(Sales[invoice_date]))
+
+Total Sales GBP = SUM(Sales[revenue])
+Total Orders = DISTINCTCOUNT(Sales[invoice_no])
+Total Units Sold = SUM(Sales[quantity])
+Identified Customers =
+CALCULATE(DISTINCTCOUNT(Sales[customer_id]),NOT ISBLANK(Sales[customer_id]))
+Average Order Value GBP = DIVIDE([Total Sales GBP],[Total Orders])
+Average Sales per Line GBP = AVERAGE(Sales[revenue])
+Sales Lines = COUNTROWS(Sales)
+Sales MoM Change GBP =
+VAR PreviousMonthSales = CALCULATE([Total Sales GBP],DATEADD('Calendar'[Date],-1,MONTH))
+RETURN [Total Sales GBP]-PreviousMonthSales
+Sales MoM Change % =
+VAR PreviousMonthSales = CALCULATE([Total Sales GBP],DATEADD('Calendar'[Date],-1,MONTH))
+RETURN DIVIDE([Total Sales GBP]-PreviousMonthSales,PreviousMonthSales)
+
+-- Create this calculated date table after importing Sales.
+Calendar =
+ADDCOLUMNS(
+    CALENDAR(MIN(Sales[Sales Date]),MAX(Sales[Sales Date])),
+    "Year",YEAR([Date]),
+    "Month Number",MONTH([Date]),
+    "Month",FORMAT([Date],"MMM"),
+    "Year Month",FORMAT([Date],"YYYY-MM"),
+    "Quarter","Q"&FORMAT([Date],"Q"),
+    "Day Name",FORMAT([Date],"dddd")
+)
