@@ -1,0 +1,17 @@
+{
+  "total_transaction_revenue_gbp": 10642110.8,
+  "merchandise_sales_gbp": 10246663.18,
+  "ancillary_adjustment_sales_gbp": 395447.62,
+  "total_orders": 19960,
+  "merchandise_orders": 19775,
+  "total_units_sold": 5572420,
+  "unique_identified_customers": 4338,
+  "merchandise_average_order_value_gbp": 518.16,
+  "average_positive_transaction_value_per_order_gbp": 533.17,
+  "average_transaction_line_value_gbp": 20.28,
+  "first_invoice_date": "2010-12-01",
+  "last_invoice_date": "2011-12-09",
+  "currency": "GBP",
+  "customer_count_note": "Distinct non-null CustomerID values only; rows without CustomerID remain included in transaction and merchandise revenue.",
+  "revenue_note": "Positive invoice lines only. Cancellation/return lines are reported separately and are not netted from these sales KPIs."
+}
