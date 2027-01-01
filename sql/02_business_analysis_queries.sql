@@ -62,5 +62,5 @@ FROM previous ORDER BY sales_month;
 SELECT COUNT(*) AS sales_lines,
        COUNT(*) FILTER(WHERE quantity<=0) AS non_positive_quantity_lines,
        COUNT(*) FILTER(WHERE unit_price<=0) AS non_positive_price_lines,
-       COUNT(*) FILTER(WHERE revenue<>quantity*unit_price) AS revenue_mismatch_lines
+       COUNT(*) FILTER(WHERE revenue<>ROUND(quantity*unit_price,2)) AS revenue_mismatch_lines
 FROM sales_transactions;
