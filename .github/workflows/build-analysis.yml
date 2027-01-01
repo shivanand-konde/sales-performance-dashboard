@@ -6,6 +6,7 @@ on:
     paths:
       - "src/**"
       - "tests/**"
+      - "sql/**"
       - "requirements.txt"
       - ".github/workflows/build-analysis.yml"
   workflow_dispatch:
@@ -16,6 +17,26 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: sales_performance
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d sales_performance"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGPASSWORD: postgres
+      PGHOST: localhost
+      PGUSER: postgres
+      PGDATABASE: sales_performance
+      PGPORT: 5432
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -28,10 +49,33 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
-      - name: Run unit tests
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Run Python unit tests
         run: python -m pytest -q
       - name: Download, clean, and analyse UCI Online Retail
         run: python -m src.run_pipeline
+      - name: Create PostgreSQL sales table
+        run: psql -v ON_ERROR_STOP=1 -f sql/01_create_sales_table.sql
+      - name: Import cleaned sales transactions
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "\\copy public.sales_transactions FROM 'data/processed/sales_transactions.csv' WITH (FORMAT csv, HEADER true)"
+      - name: Execute all PostgreSQL business queries
+        run: |
+          psql -v ON_ERROR_STOP=1 -f sql/02_business_analysis_queries.sql | tee reports/postgresql_query_results.txt
+      - name: Validate imported row count and revenue arithmetic
+        run: |
+          ROW_COUNT=$(psql -At -c "SELECT COUNT(*) FROM public.sales_transactions")
+          BAD_REVENUE_ROWS=$(psql -At -c "SELECT COUNT(*) FROM public.sales_transactions WHERE revenue <> ROUND(quantity * unit_price, 2)")
+          BAD_CATEGORY_ROWS=$(psql -At -c "SELECT COUNT(*) FROM public.sales_transactions WHERE line_category NOT IN ('Merchandise','Ancillary/adjustment')")
+          echo "Rows imported: $ROW_COUNT" | tee reports/postgresql_validation.txt
+          echo "Revenue arithmetic mismatches: $BAD_REVENUE_ROWS" | tee -a reports/postgresql_validation.txt
+          echo "Invalid line categories: $BAD_CATEGORY_ROWS" | tee -a reports/postgresql_validation.txt
+          test "$ROW_COUNT" -eq 524878
+          test "$BAD_REVENUE_ROWS" -eq 0
+          test "$BAD_CATEGORY_ROWS" -eq 0
       - name: Upload cleaned data and analysis outputs
         uses: actions/upload-artifact@v4
         with:
